@@ -51,7 +51,7 @@ export function DashboardPage() {
           ) : (
             <>
               <PriceBoard transactionType={transactionType} />
-              <div className="mt-10 grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-8">
+              <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-8">
                 <LatestSubmissions />
                 <PriceGaps transactionType={transactionType} />
               </div>

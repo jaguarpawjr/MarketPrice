@@ -162,7 +162,7 @@ function LatestPrice({ report, now, marketName }: LatestPriceProps) {
     <div className="mb-6">
       <h2 className="font-semibold">Latest reported price, {marketName}</h2>
       <p className="my-1 flex flex-wrap items-baseline gap-x-3">
-        <Price minor={report.price.amountMinor} className="text-5xl" testId="latest-price" />
+        <Price minor={report.price.amountMinor} className="text-4xl sm:text-5xl" testId="latest-price" />
         <span className="text-lg text-muted">{formatBasis(report)}</span>
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -30,8 +30,8 @@ export function Logo() {
     <span className="flex items-center gap-2.5">
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
         <path d="M3 4h17l9 12-9 12H3z" fill="#ffc933" />
-        <circle cx="22" cy="16" r="2.2" fill="#1a56c4" />
-        <path d="M7 21.5V11l4.5 5L16 11v10.5" fill="none" stroke="#1a56c4" strokeWidth="2.8" />
+        <circle cx="22" cy="16" r="2.2" fill="#2f5f98" />
+        <path d="M7 21.5V11l4.5 5L16 11v10.5" fill="none" stroke="#2f5f98" strokeWidth="2.8" />
       </svg>
       <span className="display text-2xl">MarketPrice</span>
     </span>

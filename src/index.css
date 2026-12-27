@@ -1,20 +1,20 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/figtree/wght.css';
 
 @theme {
-  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
 
-  /* Clear blue on white and pale sky, with signwriter's yellow in small amounts. */
-  --color-board: #1a56c4;
-  --color-board-deep: #123f8c;
-  --color-sky: #dfebfd;
+  /* Slate blue on white and pale sky, with signwriter's yellow in the logo only. */
+  --color-board: #2f5f98;
+  --color-board-deep: #264d7c;
+  --color-sky: #e4edf7;
   --color-sign: #ffc933;
-  --color-ink: #14213a;
-  --color-muted: #53607a;
-  --color-line: #d8e2f0;
+  --color-ink: #1e2b3f;
+  --color-muted: #5a677c;
+  --color-line: #dfe6ef;
   --color-control: #7f8fab;
-  --color-ground: #f6f9fe;
-  --color-wash: #eaf2fe;
+  --color-ground: #f7f9fc;
+  --color-wash: #eef3f9;
   --color-recent: #1c7a45;
   --color-aging: #b26a00;
   --color-stale: #6b7588;
@@ -46,20 +46,19 @@
 }
 
 @layer components {
-  /* Narrow, heavy lettering for headings and prices, like a painted price board. */
+  /* Headings and prices. Size sets them apart, so the weight can stay moderate. */
   .display {
-    font-stretch: 80%;
-    font-weight: 750;
-    letter-spacing: -0.005em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
   }
   .figures {
     font-variant-numeric: tabular-nums;
   }
   .panel {
-    @apply rounded-xl border border-line bg-white shadow-[0_1px_3px_rgb(26_86_196/0.06)];
+    @apply rounded-xl border border-line bg-white shadow-[0_1px_3px_rgb(30_43_63/0.06)];
   }
   .link {
-    @apply font-semibold text-board underline decoration-board/35 underline-offset-4 transition-colors hover:decoration-board;
+    @apply font-medium text-board underline decoration-board/30 underline-offset-4 transition-colors hover:decoration-board;
   }
   .btn {
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold transition duration-150 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70;
@@ -88,11 +87,10 @@
   border-radius: 10px;
   background: #fff;
   color: var(--color-ink);
-  font: 600 13px/1.25 var(--font-sans);
-  font-stretch: 88%;
+  font: 500 13px/1.25 var(--font-sans);
   text-align: center;
   white-space: nowrap;
-  box-shadow: 0 4px 12px rgb(18 63 140 / 0.25);
+  box-shadow: 0 4px 12px rgb(30 43 63 / 0.25);
   translate: -50% 0;
   transform-origin: bottom center;
   animation: land 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
@@ -111,6 +109,7 @@
 .pin-anchor .pin strong {
   color: var(--color-board);
   font-size: 15px;
+  font-weight: 600;
 }
 .pin-anchor .pin:hover {
   background: var(--color-wash);

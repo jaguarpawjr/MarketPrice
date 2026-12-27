@@ -46,15 +46,15 @@ function BoardTable({ columns }: { columns: Column[] }) {
       <table className="w-full table-fixed border-collapse text-left">
         <caption className="sr-only">Latest reported price in each market</caption>
         <thead>
-          <tr className="border-b-2 border-board">
+          <tr className="border-b border-line">
             <th scope="col" className="w-[22%] px-5 py-3 align-bottom text-sm font-semibold text-muted">
               Market
             </th>
             {columns.map(({ id, basis }, i) => (
               <th key={id} scope="col" className="border-l border-line px-5 py-4">
                 <Link to={commodityLink(id, basis)} className="group flex items-center gap-3">
-                  <span className="drop" style={{ '--i': i }}>
-                    <CommodityPhoto id={id} className="size-14 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 lg:size-18" />
+                  <span className="drop shrink-0" style={{ '--i': i }}>
+                    <CommodityPhoto id={id} className="size-11 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 lg:size-18" />
                   </span>
                   <span>
                     <span className="display block text-2xl leading-7 group-hover:underline">{commodityById[id].name}</span>
@@ -109,7 +109,7 @@ function BoardList({ columns }: { columns: Column[] }) {
         onChange={setSelected}
       />
       <div className="panel mt-3 overflow-hidden">
-        <h2 className="flex items-center gap-2 border-b-2 border-board px-4 py-3">
+        <h2 className="flex items-center gap-2 border-b border-line px-4 py-3">
           <CommodityPhoto key={selected} id={selected} className="drop size-14" />
           <span className="display text-xl">{commodityById[selected].name}</span>
           <span className="text-sm font-normal text-muted">{perUnit(column.basis)}</span>
@@ -149,7 +149,7 @@ function PriceCell({ column, price, showMarket }: PriceCellProps) {
         {market}
         <span className="text-sm text-muted">
           No reports yet
-          <span className="block font-semibold text-board underline underline-offset-4">Add a price</span>
+          <span className="block font-medium text-board underline underline-offset-4">Add a price</span>
         </span>
       </Link>
     )

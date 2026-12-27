@@ -21,7 +21,7 @@ export function FreshnessTag({ freshness, observedAt, now }: FreshnessTagProps) 
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted" title={`Observed ${formatDateTime(observedAt)} GMT`}>
       <FreshnessDot color={color} fill={fill} />
       <span>
-        <span className="font-semibold text-ink">{label}</span> {formatAge(observedAt, now)}
+        <span className="font-medium text-ink">{label}</span> {formatAge(observedAt, now)}
       </span>
     </span>
   )
@@ -45,13 +45,13 @@ const FreshnessDot = ({ color, fill }: { color: string; fill: string }) => (
 )
 
 const STATUS_STYLE: Record<ReportStatus, string> = {
-  verified: 'border-board/35 bg-wash text-board',
+  verified: 'border-board/25 text-board',
   pending: 'border-control border-dashed text-ink',
   unverified: 'border-line text-muted',
 }
 
 export const StatusTag = ({ status }: { status: ReportStatus }) => (
-  <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATUS_STYLE[status]}`}>
+  <span className={`inline-block rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_STYLE[status]}`}>
     {STATUS_LABEL[status]}
   </span>
 )
@@ -60,7 +60,7 @@ export const StatusTag = ({ status }: { status: ReportStatus }) => (
 export function RankTag({ rank }: { rank: Rank }) {
   if (!rank) return null
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-wash px-1.5 py-0.5 text-xs font-bold whitespace-nowrap text-board-deep">
+    <span className="inline-flex items-center gap-1 rounded bg-wash px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-board-deep">
       <svg viewBox="0 0 8 8" className="size-2" aria-hidden="true">
         <path d={rank === 'lowest' ? 'M0 1h8L4 7.5z' : 'M0 7h8L4 .5z'} fill="currentColor" />
       </svg>
