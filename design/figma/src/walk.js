@@ -1,11 +1,12 @@
 /**
  * Runs inside the app page. Turns what the browser drew into a plain layer tree:
- *   frame { k:'f', n, x, y, w, h, fill?, stroke?, sw?, dash?, r?, o?, shadow?, clip?, comp?, kids }
- *   text  { k:'t', n, x, y, w, h, lh, align, multi, runs:[{t,s,w,c,cond?,u?}], lines:[{t,x,cy,s,w,c,cond?,u?}], o? }
+ *   frame { k:'f', n, x, y, w, h, fill?, stroke?, sw?, grad?, dash?, r?, o?, shadow?, clip?, comp?, kids }
+ *   text  { k:'t', n, x, y, w, h, lh, align, multi, runs:[{t,s,w,c,ls?,u?}], lines:[{t,x,cy,s,w,c,ls?,u?}], o? }
  *   svg   { k:'s', n, x, y, w, h, svg, comp }
+ *   image { k:'i', n, x, y, w, h, img, comp? }, where img names a picture collected by build.mjs
  * Positions are relative to the parent.
  */
-export function walk() {
+export function walk({ palette, mapImage }) {
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   const cache = new Map()
   const num = (v) => Math.round(v * 100) / 100
@@ -18,7 +19,14 @@ export function walk() {
     ctx.fillStyle = css
     ctx.fillRect(0, 0, 1, 1)
     const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-    const hex = a === 0 ? null : '#' + [r, g, b, ...(a < 255 ? [a] : [])].map((v) => v.toString(16).padStart(2, '0')).join('')
+    const toHex = (list) => list.map((v) => v.toString(16).padStart(2, '0')).join('')
+    let hex = a === 0 ? null : '#' + toHex([r, g, b])
+    if (hex && a < 255) {
+      // Reading back a see-through color rounds it, so use the palette color it came from.
+      const slack = 2 + 255 / a
+      const near = palette.find((p) => [r, g, b].every((v, i) => Math.abs(v - parseInt(p.slice(1 + i * 2, 3 + i * 2), 16)) <= slack))
+      hex = (near ?? hex) + toHex([a])
+    }
     cache.set(css, hex)
     return hex
   }
@@ -41,7 +49,8 @@ export function walk() {
       s: num(parseFloat(cs.fontSize)),
       w: Number(cs.fontWeight),
       c: color(cs.color),
-      ...(parseFloat(cs.fontStretch) < 95 && { cond: true }),
+      // Headings and prices are set slightly tighter. Stored as a percentage of the size.
+      ...(parseFloat(cs.letterSpacing) < 0 && { ls: Math.round((parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize)) * 1000) / 10 }),
       ...(underline && { u: true }),
     }
   }
@@ -118,7 +127,7 @@ export function walk() {
     let t = el.tagName === 'SELECT' ? el.selectedOptions[0].text : el.value || el.placeholder || ''
     if (el.type === 'datetime-local') t = el.value ? el.value.split('T')[0].split('-').reverse().join('/') + ', ' + el.value.split('T')[1] : 'dd/mm/yyyy, --:--'
     if (!t) return null
-    const style = { ...runStyle(cs), ...(empty && { c: '#53607a' }) }
+    const style = { ...runStyle(cs), ...(empty && { c: '#5a677c' }) }
     const lh = parseFloat(cs.lineHeight) || 24
     const top = el.tagName === 'TEXTAREA' ? parseFloat(cs.paddingTop) + 1 : (r.height - lh) / 2
     return {
@@ -127,7 +136,24 @@ export function walk() {
     }
   }
 
-  const ICONS = { '#c8321f': 'Tomatoes', '#7a3b8f': 'Onions', '#3f7d20': 'Pepper', '#ffc933': 'Logo mark' }
+  const ICONS = { '#ffc933': 'Logo mark' }
+
+  /** Every visible shadow as [color, down, blur, spread]. */
+  function shadows(css) {
+    if (!css || css === 'none') return []
+    return css.split(/,(?![^(]*\))/).filter((s) => !/inset/.test(s)).flatMap((s) => {
+      const lengths = s.match(/-?[\d.]+px/g).map(parseFloat)
+      const c = color(s.replace(/-?[\d.]+px/g, '').trim())
+      return c ? [[c, lengths[1], lengths[2], lengths[3] ?? 0]] : []
+    })
+  }
+
+  /** The map picture is one image. Pins, buttons and the credit stay editable on top of it. */
+  function mapLayer(el, r, ox, oy, out) {
+    const kids = [{ k: 'i', n: 'Map picture', x: 0, y: 0, w: num(r.width), h: num(r.height), img: mapImage }]
+    out.push({ k: 'f', n: 'Map', x: num(r.left - ox), y: num(r.top - oy), w: num(r.width), h: num(r.height), clip: true, kids })
+    for (const part of el.querySelectorAll('.pin, .leaflet-control')) visit(part, r.left, r.top, kids)
+  }
 
   function svgLayer(el, ox, oy, out) {
     const r = el.getBoundingClientRect()
@@ -185,19 +211,19 @@ export function walk() {
     if (el.tagName === 'FOOTER') return `Footer / ${page}`
     if (el.tagName === 'NAV' && cl.contains('fixed')) return `Bottom navigation / ${active()}`
     if (cl.contains('btn')) {
-      const kind = cl.contains('btn-sign') ? 'Primary' : cl.contains('btn-board') ? 'Secondary' : 'Outline'
+      const kind = cl.contains('btn-board') ? 'Primary' : 'Outline'
       return `Button / ${kind} / ${label(el.textContent)}`
     }
     const radio = el.tagName === 'LABEL' && el.querySelector('input[type=radio]')
     if (radio) {
-      const where = el.closest('.on-board') ? 'On stall' : 'On light'
       const invalid = cl.contains('border-danger') ? 'Error' : radio.checked ? 'Selected' : 'Default'
-      return `Choice / ${where} / ${invalid} / ${label(el.innerText)}`
+      return `Choice / ${invalid} / ${label(el.innerText)}`
     }
     if (el.tagName === 'SPAN' && cl.contains('px-1.5')) {
       const t = label(el.textContent)
       return `${/est$/.test(t) ? 'Rank tag' : 'Status tag'} / ${t}`
     }
+    if (cl.contains('pin')) return `Map pin / ${cl.contains('pin-selected') ? 'Selected' : 'Default'} / ${label(el.firstElementChild.textContent)}`
     if (el.type === 'checkbox') return `Checkbox / ${el.checked ? 'Checked' : 'Empty'}`
     return null
   }
@@ -221,6 +247,12 @@ export function walk() {
     const r = el.getBoundingClientRect()
     if (hidden(el, cs, r)) return
     if (el.tagName === 'svg') return svgLayer(el, ox, oy, out)
+    if (el.classList.contains('leaflet-container')) return mapLayer(el, r, ox, oy, out)
+    if (el.tagName === 'IMG') {
+      const name = el.src.match(/(tomatoes|onions|pepper)/)[1]
+      const title = name[0].toUpperCase() + name.slice(1)
+      return void out.push({ k: 'i', n: title, x: num(r.left - ox), y: num(r.top - oy), w: num(r.width), h: num(r.height), img: name, comp: `Photo / ${title} / ${Math.round(r.width)}` })
+    }
 
     const comp = isComponent(el)
     const fill = color(cs.backgroundColor)
@@ -229,9 +261,10 @@ export function walk() {
     const widest = sides[sw.indexOf(Math.max(...sw))]
     const stroke = Math.max(...sw) > 0 ? color(cs[`border${widest}Color`]) : null
     const inset = /inset/.test(cs.boxShadow) && /3px/.test(cs.boxShadow)
-    const drop = !inset && /rgba?\([^)]*0?\.\d+\)|\/ 0\.\d/.test(cs.boxShadow)
+    const drop = shadows(cs.boxShadow)
+    const grad = cs.backgroundImage.startsWith('linear-gradient') ? cs.backgroundImage.match(/(?:rgb|oklab|oklch|color)\([^)]*\)/g).map(color) : null
     const control = el.matches('input,select,textarea')
-    const own = comp || fill || stroke || drop || inset || control || KEEP.has(el.tagName)
+    const own = comp || fill || grad || stroke || drop.length || inset || control || KEEP.has(el.tagName)
     const o = num(Number(cs.opacity))
 
     let kids = out
@@ -242,13 +275,14 @@ export function walk() {
       frame = {
         k: 'f', n: comp ?? frameName(el), x: num(r.left - ox), y: num(r.top - oy), w: num(r.width), h: num(r.height), kids: [],
         ...(fill && { fill }),
+        ...(grad && { grad }),
         ...(stroke && { stroke, sw }),
         ...(stroke && cs[`border${widest}Style`] === 'dashed' && { dash: true }),
         ...(parseFloat(cs.borderTopLeftRadius) || parseFloat(cs.borderTopRightRadius)
           ? { r: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => Math.min(num(parseFloat(v)), 999)) }
           : {}),
         ...(o < 1 && { o }),
-        ...(drop && { shadow: true }),
+        ...(drop.length && { shadow: drop }),
         ...(cs.overflow === 'hidden' && { clip: true }),
         ...(comp && { comp }),
       }
@@ -256,18 +290,22 @@ export function walk() {
       kids = frame.kids
       kx = r.left
       ky = r.top
-      if (inset) kids.push({ k: 'f', n: 'Active marker', x: 0, y: 0, w: num(r.width), h: 3, fill: '#123f8c', kids: [] })
+      if (inset) kids.push({ k: 'f', n: 'Active marker', x: 0, y: 0, w: num(r.width), h: 3, fill: '#2f5f98', kids: [] })
     }
+    if (el.matches('header a[aria-current=page]:not(.btn)'))
+      out.push({ k: 'f', n: 'Active marker', x: num(r.left + 12 - ox), y: num(r.bottom - 4 - oy), w: num(r.width - 24), h: 4, fill: '#2f5f98', r: [4, 4, 0, 0], kids: [] })
+    if (el.classList.contains('pin'))
+      kids.push({ k: 's', n: 'Tip', x: num(r.width / 2 - 8), y: num(r.height - 2), w: 16, h: 9, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9" viewBox="0 0 16 9" fill="none"><path d="M0 0h16L8 9z" fill="#2f5f98"/></svg>' })
 
     if (el.type === 'checkbox') {
-      Object.assign(frame, { r: [3, 3, 3, 3], stroke: el.checked ? '#123f8c' : '#53607a', sw: [1, 1, 1, 1], fill: el.checked ? '#123f8c' : '#ffffff' })
+      Object.assign(frame, { r: [3, 3, 3, 3], stroke: el.checked ? '#2f5f98' : '#5a677c', sw: [1, 1, 1, 1], fill: el.checked ? '#2f5f98' : '#ffffff' })
       if (el.checked) kids.push({ k: 's', n: 'Check', x: 3, y: 3, w: 14, h: 14, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7.5l3.5 3.5L12 3.5" stroke="#ffffff" stroke-width="2.5"/></svg>' })
       return
     }
     if (control) {
       const text = controlText(el, cs, r)
       if (text) kids.push(text)
-      if (el.tagName === 'SELECT') kids.push({ k: 's', n: 'Chevron', x: num(r.width - 26), y: num(r.height / 2 - 6), w: 12, h: 12, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="#14213a" stroke-width="1.6"/></svg>' })
+      if (el.tagName === 'SELECT') kids.push({ k: 's', n: 'Chevron', x: num(r.width - 26), y: num(r.height / 2 - 6), w: 12, h: 12, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="#1e2b3f" stroke-width="1.6"/></svg>' })
       return
     }
 
@@ -310,9 +348,11 @@ export function walk() {
     const href = a.getAttribute('href')
     const text = label(a.textContent)
     let to = null
-    if (href) to = href === '/' ? 'home' : /^\/compare/.test(href) ? 'compare' : /^\/commodities/.test(href) ? 'trends' : /^\/report/.test(href) ? 'report' : /^\/guide/.test(href) ? 'guide' : null
+    if (href) to = href === '/' ? 'home' : /^\/compare/.test(href) ? 'compare' : /^\/map.*market=kumasi-central/.test(href) ? 'market' : /^\/map/.test(href) ? 'map' : /^\/commodities/.test(href) ? 'trends' : /^\/report/.test(href) ? 'report' : /^\/guide/.test(href) ? 'guide' : null
     else if (/^Submit/.test(text)) to = 'confirmation'
     else if (text === 'Report another price') to = 'report'
+    else if (text === 'Show all markets') to = 'map'
+    else if (a.closest('[data-place=kumasi-central]')) to = a.getAttribute('aria-expanded') === 'true' ? 'map' : 'market'
     else if (a.querySelector('input[name=type][value=wholesale]')) to = 'wholesale'
     else if (a.querySelector('input[name=type][value=retail]')) to = 'home'
     if (to) links.push({ to, x: num(r.left), y: num(r.top), w: num(r.width), h: num(r.height) })

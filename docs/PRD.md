@@ -277,7 +277,7 @@ flowchart LR
 | Report | How do I share what I saw? | `/report` |
 | Guide | What do these labels mean? | `/guide` |
 
-All prices shown are sample data. The [Figma design](../design/figma/README.md) shows an earlier version, without the map or photos.
+All prices shown are sample data. The [Figma design](../design/figma/README.md) covers every screen at phone, tablet and desktop size. The linked file shows the earlier look until its plugin is run again.
 
 **Prices:** five markets by three commodities, each price with its age. Labels show which prices are not verified, and one stale price is grayed out.
 
@@ -329,7 +329,7 @@ These rules decide what users see. All are product assumptions until someone wit
 | Report dates | **Mocked**, relative to today | Keeps recent, aging and stale examples visible |
 | Contributor names | **Mocked** | No accounts exist |
 | Review statuses | **Mocked** | Nobody reviews anything yet |
-| Submitted reports | **Real**, saved in a database on the computer running the app | Not hosted publicly |
+| Submitted reports | **Real**, saved in a database on the computer running the app | The Vercel demo has no backend. It saves reports only in the visitor's browser |
 | Market locations | **Real**, from OpenStreetMap on 27 December 2026 | Kumasi Central is mapped as under construction. Confirm where its traders are |
 | Duplicate check | **Partial**, a warning that people can override | Retried requests are saved only once |
 

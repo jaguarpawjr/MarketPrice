@@ -1,3 +1,4 @@
+import { createDemoRepository } from './demoRepository'
 import type { PriceReportRepository } from './repository'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -18,12 +19,16 @@ export const httpRepository: PriceReportRepository = {
     }),
 }
 
+/** True only in `npm run build:demo`, the version for hosts that do not run the backend. */
+export const IS_DEMO = import.meta.env.MODE === 'demo'
+
 /** Add ?mock=empty or ?mock=error to any URL to preview those states. */
 export function repositoryFor(search: string): PriceReportRepository {
+  const repository = IS_DEMO ? createDemoRepository() : httpRepository
   const state = new URLSearchParams(search).get('mock')
-  if (state === 'empty') return { ...httpRepository, listReports: async () => [] }
+  if (state === 'empty') return { ...repository, listReports: async () => [] }
   if (state === 'error') {
-    return { ...httpRepository, listReports: () => Promise.reject(new Error('Simulated failure')) }
+    return { ...repository, listReports: () => Promise.reject(new Error('Simulated failure')) }
   }
-  return httpRepository
+  return repository
 }

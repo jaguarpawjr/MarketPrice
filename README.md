@@ -9,6 +9,7 @@ markets in Ghana. **All prices are illustrative sample data**, in Ghana cedis (G
 npm install
 npm run dev        # the site and its backend, with live reload
 npm run build      # type-check and production build
+npm run build:demo # the site alone, with built-in sample data, for hosts such as Vercel
 npm start          # the built site and backend, at http://localhost:4173
 npm run lint
 npm test           # rules, sample data and backend tests
@@ -22,15 +23,15 @@ Add `?mock=empty` or `?mock=error` to any URL to see those states.
 
 - [Product requirements](docs/PRD.md)
 - [Product backlog](docs/BACKLOG.md)
-- [Figma design](https://www.figma.com/design/ZaXHLHYwm3mKguCirt2j4r) (an earlier version, without the map and photos) and [how it is built](design/figma/README.md)
+- [Figma design](https://www.figma.com/design/ZaXHLHYwm3mKguCirt2j4r) and [how to update it](design/figma/README.md). Run the plugin once to bring it up to date
 
 ## Structure
 
 | Path | Holds |
 | --- | --- |
 | `src/domain` | Types, catalogue, and pure rules: comparability, latest price, lowest/highest, freshness, validation |
-| `src/data` | `PriceReportRepository`, the only data interface, and its HTTP version. Also the sample prices |
-| `server` | The backend: API, SQLite database and market locations |
+| `src/data` | `PriceReportRepository`, the only data interface, with an HTTP and a demo version. Also the sample prices and market locations |
+| `server` | The backend: API and SQLite database |
 | `src/state` | One React context holding the reports, load status and a shared clock |
 | `src/components`, `src/pages` | UI. View selections live in the URL, so views can be shared |
 
@@ -50,6 +51,13 @@ computer can connect. **There are no accounts or rate limits, so do not put it o
 
 Map pictures load from OpenStreetMap's free public server, which is fine for a prototype. Choose a paid or
 self-hosted map provider before a public launch.
+
+## Hosting on Vercel
+
+`vercel.json` makes Vercel publish the demo version. It needs no backend: sample prices and market locations are
+built into the site, and a submitted report is saved only in the browser that sent it. The backend cannot run
+there as it is, because Vercel does not keep the SQLite file. Shared reports need a host with permanent storage
+or a hosted database.
 
 ## Rules to confirm
 

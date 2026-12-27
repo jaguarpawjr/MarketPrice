@@ -1,4 +1,4 @@
-import type { MarketLocation } from '../src/domain/types'
+import type { MarketLocation } from '../domain/types'
 
 /**
  * Where each market is, looked up in OpenStreetMap on 27 December 2026. These rows seed the

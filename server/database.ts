@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { createMockReports } from '../src/data/mockReports'
 import { HOUR } from '../src/domain/freshness'
 import type { MarketLocation, NewPriceReport, PriceReport } from '../src/domain/types'
-import { MARKET_LOCATIONS } from './marketLocations'
+import { MARKET_LOCATIONS } from '../src/data/marketLocations'
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS markets (

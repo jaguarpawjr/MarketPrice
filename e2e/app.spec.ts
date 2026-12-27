@@ -10,14 +10,13 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
  * Each test gets its own server and empty in-memory database, so tests cannot affect each other.
  * Every test also fails on console errors or uncaught exceptions.
  */
-const test = base.extend<{ consoleErrors: string[] }>({
-  // Playwright requires this first argument to be written as an object pattern.
-  // eslint-disable-next-line no-empty-pattern
-  baseURL: async ({}, use) => {
+const test = base.extend<{ consoleErrors: string[]; site: string }>({
+  site: ['dist', { option: true }],
+  baseURL: async ({ site }, use) => {
     const { createApp } = (await import(pathToFileURL('dist-server/app.js').href)) as {
       createApp: (options: { database: string; site: string }) => Server
     }
-    const server = createApp({ database: ':memory:', site: 'dist' })
+    const server = createApp({ database: ':memory:', site })
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
     await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
     server.closeAllConnections()
@@ -335,3 +334,26 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     }
   })
 }
+
+test.describe('demo version', () => {
+  test.use({ site: 'dist-demo' })
+
+  test('works without a backend and keeps a report in this browser', async ({ page }) => {
+    const apiCalls: string[] = []
+    await page.route('**/api/**', (route) => {
+      apiCalls.push(route.request().url())
+      return route.abort()
+    })
+    await page.goto('/report')
+    await expect(page.getByText('saved only in this browser')).toBeVisible()
+    await fillReport(page, '61.37')
+    await page.getByRole('button', { name: 'Submit report' }).click()
+    await expect(page.getByRole('heading', { name: 'Price report added' })).toBeVisible()
+
+    await page.goto('/')
+    await expect(page.getByText('61.37').filter({ visible: true }).first()).toBeVisible()
+    await page.goto('/map')
+    await expect(page.locator('.pin', { hasText: 'Accra' })).toBeVisible()
+    expect(apiCalls).toEqual([])
+  })
+})
