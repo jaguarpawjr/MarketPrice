@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Painted-signboard blue and signwriter's yellow, on blue-tinted neutrals. */
+  --color-board: #123f8c;
+  --color-board-deep: #0c2e69;
+  --color-board-soft: #c9d7f1;
+  --color-sign: #ffc933;
+  --color-sign-deep: #f2b705;
+  --color-ink: #14213a;
+  --color-muted: #53607a;
+  --color-line: #d3dae6;
+  --color-control: #8390a8;
+  --color-ground: #f2f5fa;
+  --color-wash: #e5ecf8;
+  --color-recent: #1c7a45;
+  --color-aging: #b26a00;
+  --color-stale: #6b7588;
+  --color-danger: #b3261e;
+  --color-danger-wash: #fdeeec;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-board);
+    outline-offset: 2px;
+  }
+  .on-board :focus-visible {
+    outline-color: var(--color-sign);
+  }
+  main:focus,
+  h2:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* Narrow, heavy lettering for headings and prices, like a painted price board. */
+  .display {
+    font-stretch: 80%;
+    font-weight: 750;
+    letter-spacing: -0.005em;
+  }
+  .figures {
+    font-variant-numeric: tabular-nums;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-white;
+  }
+  .link {
+    @apply font-semibold text-board underline decoration-board/35 underline-offset-4 hover:decoration-board;
+  }
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors disabled:cursor-wait disabled:opacity-70;
+  }
+  .btn-sign {
+    @apply bg-sign text-ink hover:bg-sign-deep;
+  }
+  .btn-board {
+    @apply bg-board text-white hover:bg-board-deep;
+  }
+  .btn-outline {
+    @apply border border-control bg-white text-ink hover:bg-wash;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-control bg-white px-3 text-base text-ink aria-invalid:border-danger aria-invalid:bg-danger-wash;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
