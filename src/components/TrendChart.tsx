@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { commodityById, MARKETS, shortMarketName } from '../domain/catalog'
 import { DAY } from '../domain/freshness'
+import { basisKey } from '../domain/prices'
 import type { CommodityId, MarketId, PriceBasis, PriceReport } from '../domain/types'
 import { linearScale, niceTicks } from '../lib/chartScale'
 import { formatDate, formatDateTime, formatMoney, formatTick, perUnit } from '../lib/format'
@@ -49,6 +50,8 @@ export function TrendChart({ commodityId, basis, reports, focusMarket, start, en
   const y = linearScale([ticks[0]!, ticks.at(-1)!], [HEIGHT - MARGIN.bottom, MARGIN.top])
   const dateCount = width < 520 ? 3 : 6
   const dates = Array.from({ length: dateCount }, (_, i) => start + ((end - start) * i) / (dateCount - 1))
+
+  const drawing = `${commodityId}-${basisKey(basis)}-${focusMarket}-${Math.round((end - start) / DAY)}`
 
   const color = commodityById[commodityId].color
   const path = (points: PriceReport[]) =>
@@ -115,7 +118,7 @@ export function TrendChart({ commodityId, basis, reports, focusMarket, start, en
           <svg width={width} height={HEIGHT} aria-hidden="true" className="block">
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} stroke="#e3e8f0" />
+                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(t)} y2={y(t)} stroke="#e3eaf5" />
                 <text x={MARGIN.left - 8} y={y(t) + 4} textAnchor="end" className="figures fill-muted text-xs">
                   {formatTick(t)}
                 </text>
@@ -141,10 +144,23 @@ export function TrendChart({ commodityId, basis, reports, focusMarket, start, en
             {active && (
               <line x1={x(time(active))} x2={x(time(active))} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom} stroke="#53607a" />
             )}
-            <path d={path(focus)} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-            {focus.map((r) => (
+            {/* The line draws itself again only when it shows something else. */}
+            <path
+              key={drawing}
+              className="draw"
+              pathLength="1"
+              d={path(focus)}
+              fill="none"
+              stroke={color}
+              strokeWidth="3"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {focus.map((r, i) => (
               <circle
-                key={r.id}
+                key={`${drawing}-${r.id}`}
+                className="pop"
+                style={{ '--i': 900 * (i / focus.length) }}
                 cx={x(time(r))}
                 cy={y(r.price.amountMinor)}
                 r={r === active ? 6 : focus.length > 20 ? 0 : 4}
@@ -157,7 +173,7 @@ export function TrendChart({ commodityId, basis, reports, focusMarket, start, en
         )}
         {active && (
           <div
-            className="pointer-events-none absolute top-2 z-10 w-52 rounded-md border border-line bg-white p-3 text-sm shadow-lg"
+            className="pointer-events-none absolute top-2 z-10 w-52 rounded-xl border border-line bg-white p-3 text-sm shadow-lg"
             style={x(time(active)) > width / 2 ? { right: width - x(time(active)) + 12 } : { left: x(time(active)) + 12 }}
           >
             <p className="display figures text-lg">{formatMoney(active.price)}</p>

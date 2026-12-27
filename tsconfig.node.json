@@ -10,5 +10,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": ["vite.config.ts", "vite.server.config.ts", "playwright.config.ts", "e2e", "server"]
 }

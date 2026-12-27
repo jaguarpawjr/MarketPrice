@@ -1,33 +1,55 @@
 # MarketPrice
 
-A frontend prototype for comparing trader-reported prices of tomatoes, onions and pepper across five
+A prototype for comparing trader-reported prices of tomatoes, onions and pepper across five
 markets in Ghana. **All prices are illustrative sample data**, in Ghana cedis (GH₵ / GHS).
 
 ## Run it
 
 ```sh
 npm install
-npm run dev        # development server
+npm run dev        # the site and its backend, with live reload
 npm run build      # type-check and production build
+npm start          # the built site and backend, at http://localhost:4173
 npm run lint
-npm test           # domain, validation and sample-data tests
+npm test           # rules, sample data and backend tests
 npm run test:e2e   # browser tests on desktop and phone sizes (needs Google Chrome)
 ```
 
-`test:e2e` reuses anything already on port 4173, so rebuild first if you left a preview running.
+Needs Node 24 or newer, which includes the SQLite database the backend uses.
 Add `?mock=empty` or `?mock=error` to any URL to see those states.
+
+## Documents
+
+- [Product requirements](docs/PRD.md)
+- [Product backlog](docs/BACKLOG.md)
+- [Figma design](https://www.figma.com/design/ZaXHLHYwm3mKguCirt2j4r) (an earlier version, without the map and photos) and [how it is built](design/figma/README.md)
 
 ## Structure
 
 | Path | Holds |
 | --- | --- |
 | `src/domain` | Types, catalogue, and pure rules: comparability, latest price, lowest/highest, freshness, validation |
-| `src/data` | `PriceReportRepository`, the only data interface, and its in-memory mock |
+| `src/data` | `PriceReportRepository`, the only data interface, and its HTTP version. Also the sample prices |
+| `server` | The backend: API, SQLite database and market locations |
 | `src/state` | One React context holding the reports, load status and a shared clock |
 | `src/components`, `src/pages` | UI. View selections live in the URL, so views can be shared |
 
-To connect a backend, implement `PriceReportRepository` over HTTP and pass it to `ReportsProvider` in
-`src/main.tsx`.
+## Backend
+
+| Request | Does |
+| --- | --- |
+| `GET /api/reports` | Lists every price report |
+| `POST /api/reports` | Checks and saves a report. Sets its ID, time and status itself |
+| `GET /api/markets` | Lists where each market is |
+
+Data is kept in `data/marketprice.db`, which git ignores. Delete the file to start again. Submitted reports are
+kept. Sample prices are replaced every 6 hours so that they stay recent.
+
+`PORT`, `HOST` and `MARKETPRICE_DB` change the port, the address and the database file. By default only this
+computer can connect. **There are no accounts or rate limits, so do not put it on the internet yet.**
+
+Map pictures load from OpenStreetMap's free public server, which is fine for a prototype. Choose a paid or
+self-hosted map provider before a public launch.
 
 ## Rules to confirm
 
@@ -38,7 +60,7 @@ These are product assumptions, not confirmed requirements.
 | Freshness, from observation time | Recent up to 2 days, aging up to 5, then stale | `domain/freshness.ts` |
 | Comparable prices | Same commodity, unit **and** sale type. No unit conversion | `domain/prices.ts` |
 | Latest price | Newest observation, whatever its review status | `domain/prices.ts` |
-| Lowest and highest | Stale prices left out unless the user includes them | `domain/prices.ts` |
+| Lowest and highest | Only verified, non-stale prices, unless the user includes the rest | `domain/prices.ts` |
 | Units | Olonka and kg for all; crate for tomatoes; sack for onions and pepper | `domain/catalog.ts` |
 | Verified / unverified | A reviewer found it believable / could not confirm it | `pages/GuidePage.tsx` |
 | Submission limits | Up to GH₵ 100,000; observed in the last 30 days | `domain/validation.ts` |
@@ -46,6 +68,5 @@ These are product assumptions, not confirmed requirements.
 
 ## What the prototype does not do
 
-Submitted reports live in one browser tab and vanish on reload. There are no accounts, moderation, shared
-storage, rate limits or server-side validation. The duplicate warning and idempotency key show the intended
-behaviour only; a backend must enforce both.
+There are no accounts, moderation or rate limits. Anyone who can open the site can post a price, and it is shown
+as "Guest" and pending review. The duplicate warning is a hint that people can override.

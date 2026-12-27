@@ -23,6 +23,15 @@ export interface Market {
   city: string
 }
 
+/** Where a market is. Kept on the server, so a pin can be corrected without a new release. */
+export interface MarketLocation {
+  marketId: MarketId
+  latitude: number
+  longitude: number
+  /** Something to know before travelling there. */
+  note?: string
+}
+
 export interface Unit {
   id: UnitId
   /** Follows "per", e.g. "per olonka". */

@@ -1,11 +1,33 @@
+import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { pathToFileURL } from 'node:url'
 import { expect, test as base, type Page } from '@playwright/test'
 
-/** Every test also fails on console errors or uncaught exceptions. */
+/** A 1 by 1 image. Tests never load real map pictures, which would burden OpenStreetMap. */
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
+/**
+ * Each test gets its own server and empty in-memory database, so tests cannot affect each other.
+ * Every test also fails on console errors or uncaught exceptions.
+ */
 const test = base.extend<{ consoleErrors: string[] }>({
+  // Playwright requires this first argument to be written as an object pattern.
+  // eslint-disable-next-line no-empty-pattern
+  baseURL: async ({}, use) => {
+    const { createApp } = (await import(pathToFileURL('dist-server/app.js').href)) as {
+      createApp: (options: { database: string; site: string }) => Server
+    }
+    const server = createApp({ database: ':memory:', site: 'dist' })
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+    server.closeAllConnections()
+    await new Promise((done) => server.close(done))
+  },
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = []
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+      await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: TILE }))
       page.on('pageerror', (e) => errors.push(e.message))
       await use(errors)
       expect(errors).toEqual([])
@@ -37,6 +59,7 @@ test('navigation reaches every screen', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Main' })
   for (const [link, heading] of [
     ['Compare', 'Compare markets'],
+    ['Map', 'Find the markets'],
     ['Trends', 'Tomatoes'],
     [/^Report/, 'Report a price'],
     ['Prices', 'Latest prices from the market'],
@@ -50,6 +73,16 @@ test('navigation reaches every screen', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('We could not find that page')
 })
 
+test('dashboard ranks only verified, current prices and shows why others are left out', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the grid shows every commodity at once on wide screens only')
+  await page.goto('/')
+  await expect(page.getByText('Lowest and highest count verified prices only')).toBeVisible()
+  const cells = await page.locator('table tbody td').allTextContents()
+  expect(cells).toHaveLength(15)
+  for (const cell of cells.filter((c) => /Lowest|Highest/.test(c))) expect(cell).not.toMatch(/Stale|Pending|Unverified/)
+  expect(cells.some((c) => c.includes('Pending review'))).toBe(true)
+})
+
 test('dashboard switches sale type and shows a gap in the data', async ({ page, isMobile }) => {
   await page.goto('/')
   await expect(page.getByText('per olonka').filter({ visible: true }).first()).toBeVisible()
@@ -61,14 +94,14 @@ test('dashboard switches sale type and shows a gap in the data', async ({ page, 
   await expect(page.getByRole('radio', { name: 'Pepper' })).toBeChecked()
 })
 
-test('lowest and highest match the prices on screen, with and without stale ones', async ({ page }) => {
+test('lowest and highest match the prices on screen, with and without unranked ones', async ({ page }) => {
   await page.goto('/compare?commodity=onions&basis=olonka-retail')
   await expect(page.locator('li[data-market]')).toHaveCount(5)
-  const check = async (includeStale: boolean) => {
+  const check = async (includeAll: boolean) => {
     const rows = await page.locator('li[data-market]').evaluateAll((items) =>
       items.map((li) => ({ text: li.textContent ?? '', price: li.querySelector('.display')?.textContent ?? '' })),
     )
-    const ranked = rows.filter((r) => includeStale || !r.text.includes('Stale'))
+    const ranked = rows.filter((r) => includeAll || (r.text.includes('Verified') && !r.text.includes('Stale')))
     const values = ranked.map((r) => pesewas(r.price))
     for (const r of rows) {
       const counted = ranked.includes(r)
@@ -79,8 +112,8 @@ test('lowest and highest match the prices on screen, with and without stale ones
   }
   const rows = await check(false)
   expect(rows.some((r) => r.text.includes('Stale'))).toBe(true)
-  await page.getByLabel(/Include stale prices/).click()
-  await expect(page.getByLabel(/Include stale prices/)).toBeChecked()
+  await page.getByLabel(/Also rank prices/).click()
+  await expect(page.getByLabel(/Also rank prices/)).toBeChecked()
   await check(true)
 })
 
@@ -111,7 +144,7 @@ test('comparison keeps units apart and filters markets', async ({ page }) => {
   await page.goto('/compare?markets=')
   await expect(page.getByRole('heading', { name: 'No markets selected' })).toBeVisible()
   await page.goto('/compare?commodity=pepper&basis=kg-retail')
-  await expect(page.getByText('not enough current prices')).toBeVisible()
+  await expect(page.getByText('not enough current, verified prices')).toBeVisible()
 })
 
 test('trend chart ends on the displayed latest price and agrees with the history table', async ({ page }) => {
@@ -154,18 +187,23 @@ test('a submitted report appears in every view', async ({ page }) => {
   await page.getByLabel(/Notes/).fill('<b>Late</b> afternoon')
   await page.getByRole('button', { name: 'Submit report' }).click()
   await expect(page.getByRole('heading', { name: 'Price report added' })).toBeFocused()
-  await expect(page.getByText('It is now the latest price for Techiman Market.')).toBeVisible()
+  await expect(page.getByText(/It is now the latest price for Techiman Market/)).toBeVisible()
   await expect(page.locator('dl')).toContainText('GH₵ 12.50 per olonka, retail')
   await expect(page.locator('dl')).toContainText('Pending review')
   await expect(page.locator('dl')).toContainText('<b>Late</b> afternoon')
 
   await page.getByRole('link', { name: 'Compare markets' }).click()
   await expect(row(page, 'techiman')).toContainText('GH₵ 12.50')
+  await expect(row(page, 'techiman')).not.toContainText('Lowest')
+  await page.getByLabel(/Also rank prices/).click()
   await expect(row(page, 'techiman')).toContainText('Lowest')
+  await expect(page.getByText('Transport is not included')).toBeVisible()
   await row(page, 'techiman').getByRole('link').click()
   await expect(page.getByTestId('latest-price')).toHaveText('GH₵ 12.50')
-  await expect(page.getByRole('table').last()).toContainText('You')
+  await expect(page.getByRole('table').last()).toContainText('Guest')
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Prices' }).click()
+  await expect(page.getByText('GH₵ 12.50').filter({ visible: true })).toHaveCount(2)
+  await page.reload()
   await expect(page.getByText('GH₵ 12.50').filter({ visible: true })).toHaveCount(2)
 })
 
@@ -186,6 +224,95 @@ test('an older sighting does not replace the latest price, and repeats are flagg
   await expect(page.getByRole('heading', { name: 'Price report added' })).toBeVisible()
 })
 
+test('map shows city pins, then each market with its price and directions', async ({ page }) => {
+  await page.goto('/map')
+  const pin = (text: string) => page.locator('.pin', { hasText: text })
+  await expect(pin('Accra')).toContainText('2 markets')
+  await expect(pin('Kumasi')).toContainText('2 markets')
+  await expect(pin('Techiman')).toContainText('GH₵')
+
+  await pin('Accra').click()
+  await expect(pin('Kaneshie')).toBeVisible()
+  await pin('Makola').click()
+  const makola = page.locator('[data-place="makola"]')
+  await expect(page).toHaveURL(/market=makola/)
+  await expect(makola.getByRole('button', { expanded: true })).toBeVisible()
+  await expect(pin('Makola')).toContainText((await makola.locator('.display').textContent())!)
+  await expect(makola.getByRole('link', { name: /Directions/ })).toHaveAttribute('href', /destination=5\.548\d*,-0\.206\d*$/)
+
+  await page.getByRole('button', { name: 'Show all markets' }).click()
+  await expect(pin('Accra')).toBeVisible()
+  await page.locator('[data-place="kumasi-central"]').getByRole('button').click()
+  await expect(page.getByText('under construction')).toBeVisible()
+  await expect(pin('Kumasi Central')).toBeInViewport()
+  await pick(page, 'Pepper')
+  await expect(page.locator('[data-place="kumasi-central"]')).toContainText('GH₵ 51.00')
+  await expect(pin('Kumasi Central')).toContainText('GH₵ 51.00')
+})
+
+test('the map page still helps when map pictures do not load', async ({ page, consoleErrors }) => {
+  await page.route('https://tile.openstreetmap.org/**', (route) => route.abort())
+  await page.goto('/map')
+  await expect(page.getByText('The map picture did not load.')).toBeVisible()
+  await expect(page.locator('[data-place]')).toHaveCount(5)
+  expect(consoleErrors.every((e) => e.includes('ERR_FAILED'))).toBe(true)
+  consoleErrors.length = 0
+})
+
+test('map pins work from the keyboard', async ({ page }) => {
+  await page.goto('/map?market=techiman')
+  await page.locator('.pin-anchor', { hasText: 'Techiman' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-place="techiman"]').getByRole('button', { expanded: true })).toBeVisible()
+})
+
+test.describe('motion', () => {
+  test('prices settle on the right values, and every section ends fully visible', async ({ page }) => {
+    await page.goto('/')
+    const prices = page.locator('.display').filter({ hasText: 'GH₵', visible: true })
+    await expect(prices.first()).toBeVisible()
+    const still = await prices.allTextContents()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await pick(page, 'Wholesale')
+    await expect(prices.first()).not.toHaveText(still[0]!)
+    await pick(page, 'Retail')
+    await expect.poll(() => prices.allTextContents()).toEqual(still)
+    for (const section of await page.locator('.reveal').all()) {
+      await section.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      await expect(section).toHaveCSS('opacity', '1')
+    }
+  })
+
+  test('a link to one market opens the map there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/map?market=techiman')
+    await expect(page.locator('.pin', { hasText: 'Techiman' })).toBeInViewport()
+    await page.locator('[data-place="makola"]').getByRole('button').click()
+    await expect(page.locator('.pin', { hasText: 'Makola' })).toBeInViewport()
+  })
+
+  test('people who ask for less motion get none', async ({ page }) => {
+    for (const path of ['/', '/compare', '/commodities/onions', '/map']) {
+      await page.goto(path)
+      await expect(page.locator('.display').filter({ hasText: 'GH₵', visible: true }).first()).toBeVisible()
+      expect(await page.evaluate(() => document.getAnimations().length), path).toBe(0)
+    }
+  })
+})
+
+test('a report that fails to send can be corrected and sent again', async ({ page, consoleErrors }) => {
+  await page.goto('/report')
+  await fillReport(page, '71')
+  await page.route('**/api/reports', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()))
+  await page.getByRole('button', { name: 'Submit report' }).click()
+  await expect(page.getByText('Your report was not sent.')).toBeVisible()
+  await page.unroute('**/api/reports')
+  consoleErrors.length = 0
+  await page.getByLabel('Price in Ghana cedis').fill('72')
+  await page.getByRole('button', { name: 'Submit report' }).click()
+  await expect(page.locator('dl')).toContainText('GH₵ 72.00')
+})
+
 test('empty and error states offer a way forward', async ({ page }) => {
   await page.goto('/?mock=empty')
   await expect(page.getByRole('heading', { name: 'No prices reported yet' })).toBeVisible()
@@ -198,7 +325,7 @@ test('empty and error states offer a way forward', async ({ page }) => {
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`no screen scrolls sideways or shows another currency at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const path of ['/', '/?type=wholesale', '/compare', '/commodities/onions?basis=sack-wholesale&days=90', '/report', '/guide']) {
+    for (const path of ['/', '/?type=wholesale', '/compare', '/commodities/onions?basis=sack-wholesale&days=90', '/map?market=kumasi-central', '/report', '/guide']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       await expect(page.getByText('Loading price reports')).toHaveCount(0)

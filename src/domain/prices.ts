@@ -54,13 +54,18 @@ export interface PriceExtremes {
 }
 
 /**
- * Lowest and highest among current prices. Stale prices are left out unless asked
- * for: a week-old low would send a buyer to the wrong market. Returns null when
- * there are fewer than two prices, or when they are all equal.
+ * Whether a market's latest price may be named lowest or highest. A week-old low, or
+ * one nobody has confirmed, could send a buyer to the wrong market.
  */
-export function findExtremes(prices: MarketPrice[], includeStale = false): PriceExtremes | null {
+export const isRankable = (p: MarketPrice) => p.latest?.status === 'verified' && p.freshness !== 'stale'
+
+/**
+ * Lowest and highest among rankable prices, or among all of them when asked.
+ * Returns null when there are fewer than two prices, or when they are all equal.
+ */
+export function findExtremes(prices: MarketPrice[], includeAll = false): PriceExtremes | null {
   const ranked = prices.flatMap((p) =>
-    p.latest && (includeStale || p.freshness !== 'stale')
+    p.latest && (includeAll || isRankable(p))
       ? [{ marketId: p.marketId, minor: p.latest.price.amountMinor }]
       : [],
   )

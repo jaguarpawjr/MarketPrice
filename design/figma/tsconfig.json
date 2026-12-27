@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2019"],
+    "module": "ES2015",
+    "moduleResolution": "bundler",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["@figma/plugin-typings"],
+    "outDir": "../../node_modules/.tmp/figma",
+    "rootDir": "src"
+  },
+  "files": ["src/plugin.ts"]
+}

@@ -13,11 +13,11 @@ function report(overrides: Partial<PriceReport> & { cedis?: number; ageDays?: nu
   return {
     id: `t${nextId++}`, commodityId: 'tomatoes', marketId: 'makola', ...RETAIL_OLONKA,
     price: { amountMinor: cedis * 100, currency: 'GHS' }, observedAt, submittedAt: observedAt,
-    status: 'pending', contributor: { id: 'c', displayName: 'C' }, ...rest,
+    status: 'verified', contributor: { id: 'c', displayName: 'C' }, ...rest,
   }
 }
-const extremes = (reports: PriceReport[], stale = false) =>
-  findExtremes(latestByMarket(reports, 'tomatoes', RETAIL_OLONKA, NOW), stale)
+const extremes = (reports: PriceReport[], includeAll = false) =>
+  findExtremes(latestByMarket(reports, 'tomatoes', RETAIL_OLONKA, NOW), includeAll)
 
 describe('comparability', () => {
   it('never mixes units, sale types or commodities', () => {
@@ -49,6 +49,16 @@ describe('lowest and highest', () => {
   it('leaves stale prices out unless asked', () => {
     expect(extremes([makola, kejetia, staleLow])?.lowest).toEqual(['kejetia'])
     expect(extremes([makola, kejetia, staleLow], true)?.lowest).toEqual(['techiman'])
+  })
+  it.each(['pending', 'unverified'] as const)('leaves %s prices out unless asked', (status) => {
+    const low = report({ marketId: 'techiman', cedis: 10, status })
+    expect(extremes([makola, kejetia, low])?.lowest).toEqual(['kejetia'])
+    expect(extremes([makola, kejetia, low], true)?.lowest).toEqual(['techiman'])
+  })
+  it('does not fall back to an older verified price when the latest is unreviewed', () => {
+    const pending = report({ marketId: 'kejetia', cedis: 45, status: 'pending' })
+    const olderVerified = report({ marketId: 'kejetia', cedis: 40, ageDays: 1 })
+    expect(extremes([makola, pending, olderVerified])).toBeNull()
   })
   it('names every market in a tie', () => {
     const tie = report({ marketId: 'kaneshie', cedis: 40 })

@@ -5,7 +5,7 @@ import { OtherUnits } from '../components/OtherUnits'
 import { Container, PageHeader } from '../components/Page'
 import { BasisPicker, CommodityPicker } from '../components/pickers'
 import { commodityById, isCommodityId, isMarketId, MARKETS, shortMarketName } from '../domain/catalog'
-import { availableBases, basisKey, findExtremes, latestByMarket, type PriceExtremes } from '../domain/prices'
+import { availableBases, basisKey, findExtremes, isRankable, latestByMarket, type PriceExtremes } from '../domain/prices'
 import type { MarketId, PriceBasis } from '../domain/types'
 import { formatBasis, formatMinor, perUnit } from '../lib/format'
 import { parseBasis } from '../lib/links'
@@ -41,12 +41,12 @@ function Comparison() {
   const bases = availableBases(reports, commodityId)
   const basis = parseBasis(params.get('basis')) ?? bases[0] ?? { unitId: 'olonka', transactionType: 'retail' }
   const markets = parseMarkets(params.get('markets'))
-  const includeStale = params.get('stale') === '1'
+  const includeAll = params.get('all') === '1'
 
   const prices = latestByMarket(reports, commodityId, basis, now).filter((p) => markets.includes(p.marketId))
-  const extremes = findExtremes(prices, includeStale)
+  const extremes = findExtremes(prices, includeAll)
   const reported = prices.filter((p) => p.latest)
-  const hasStale = prices.some((p) => p.freshness === 'stale')
+  const hasUnranked = reported.some((p) => !isRankable(p))
   const selectBasis = (b: PriceBasis) => update({ basis: basisKey(b) })
 
   const toggleMarket = (id: MarketId) => {
@@ -90,16 +90,16 @@ function Comparison() {
         </EmptyState>
       ) : (
         <>
-          <Summary extremes={extremes} basis={basis} currentCount={reported.filter((p) => includeStale || p.freshness !== 'stale').length} />
-          {hasStale && (
+          <Summary extremes={extremes} basis={basis} rankedCount={reported.filter((p) => includeAll || isRankable(p)).length} />
+          {hasUnranked && (
             <label className="mb-3 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 className="size-5 accent-board"
-                checked={includeStale}
-                onChange={() => update({ stale: includeStale ? null : '1' })}
+                checked={includeAll}
+                onChange={() => update({ all: includeAll ? null : '1' })}
               />
-              Include stale prices in lowest and highest (left out by default)
+              Also rank prices that are stale or not verified
             </label>
           )}
           <ComparisonList commodityId={commodityId} basis={basis} prices={prices} extremes={extremes} />
@@ -113,25 +113,28 @@ function Comparison() {
 interface SummaryProps {
   extremes: PriceExtremes | null
   basis: PriceBasis
-  currentCount: number
+  rankedCount: number
 }
 
-function Summary({ extremes, basis, currentCount }: SummaryProps) {
+function Summary({ extremes, basis, rankedCount }: SummaryProps) {
   if (!extremes) {
     return (
       <p className="mb-3 text-lg" role="status">
-        {currentCount < 2
-          ? 'There are not enough current prices here to name a lowest and highest.'
-          : 'All current prices are the same.'}
+        {rankedCount < 2
+          ? 'There are not enough current, verified prices here to name a lowest and highest.'
+          : 'All ranked prices are the same.'}
       </p>
     )
   }
   const names = (ids: MarketId[]) => ids.map(shortMarketName).join(' and ')
   return (
-    <p className="mb-3 max-w-3xl text-lg" role="status">
-      <strong>{names(extremes.lowest)}</strong> is lowest at <strong>{formatMinor(extremes.lowMinor)}</strong>, and{' '}
-      <strong>{names(extremes.highest)}</strong> is highest at <strong>{formatMinor(extremes.highMinor)}</strong>. The gap
-      is <strong>{formatMinor(extremes.highMinor - extremes.lowMinor)}</strong> {perUnit(basis)}.
-    </p>
+    <div className="mb-3 max-w-3xl" role="status">
+      <p className="text-lg">
+        <strong>{names(extremes.lowest)}</strong> is lowest at <strong>{formatMinor(extremes.lowMinor)}</strong>, and{' '}
+        <strong>{names(extremes.highest)}</strong> is highest at <strong>{formatMinor(extremes.highMinor)}</strong>. The gap
+        is <strong>{formatMinor(extremes.highMinor - extremes.lowMinor)}</strong> {perUnit(basis)}.
+      </p>
+      <p className="mt-1 text-muted">Transport is not included, so the lowest price may not be the cheapest option for you.</p>
+    </div>
   )
 }

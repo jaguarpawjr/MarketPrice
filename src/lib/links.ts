@@ -23,6 +23,8 @@ export function reportLink(commodityId?: CommodityId, basis?: PriceBasis, market
   return `/report${query && `?${query}`}`
 }
 
+export const mapLink = (marketId: MarketId) => `/map?${new URLSearchParams({ market: marketId })}`
+
 export function parseBasis(value: string | null): PriceBasis | null {
   const [unitId, transactionType] = value?.split('-') ?? []
   return isUnitId(unitId) && isTransactionType(transactionType) ? { unitId, transactionType } : null

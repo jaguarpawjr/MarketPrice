@@ -6,6 +6,7 @@ import type { PriceReport } from '../domain/types'
 import { formatBasis, formatDateTime, formatMoney } from '../lib/format'
 import { commodityLink, compareLink } from '../lib/links'
 import { useReports } from '../state/reportsContext'
+import { CommodityPhoto } from './CommodityPhoto'
 import { LineIcon } from './icons'
 import { StatusTag } from './tags'
 
@@ -28,14 +29,23 @@ export function ReportConfirmation({ report, onReportAnother }: { report: PriceR
   ] as [string, string][]
 
   return (
-    <div className="panel p-4 sm:p-6">
-      <h2 ref={headingRef} tabIndex={-1} className="display flex items-center gap-2 text-2xl">
-        <LineIcon name="check" className="size-8 rounded-full bg-recent p-1.5 text-white" />
+    <div className="panel rise p-4 sm:p-6">
+      <h2 ref={headingRef} tabIndex={-1} className="display flex items-center gap-3 text-3xl">
+        <span className="relative">
+          <LineIcon name="check" className="pop size-10 rounded-full bg-recent p-2 text-white" />
+          <span aria-hidden="true">
+            {[-80, -45, -10, 25, 60, 120, 170, 220].map((turn) => (
+              <span key={turn} className="burst pointer-events-none absolute top-2 left-2" style={{ '--turn': `${turn}deg` }}>
+                <CommodityPhoto id={report.commodityId} />
+              </span>
+            ))}
+          </span>
+        </span>
         Price report added
       </h2>
       <p className="mt-2 text-muted">
         {isLatest
-          ? `It is now the latest price for ${market.name}.`
+          ? `It is now the latest price for ${market.name}. It will not be named lowest or highest until it is verified.`
           : `${market.name} already has a more recent price, so yours is in the history and not shown as the latest.`}
       </p>
       <dl className="my-5 border-y border-line">

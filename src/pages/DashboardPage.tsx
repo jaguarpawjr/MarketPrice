@@ -19,23 +19,24 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="on-board bg-board pt-6 pb-24 text-white md:pt-8">
+      <div className="bg-linear-to-b from-sky to-ground pt-6 pb-24 md:pt-8">
         <Container className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="display text-3xl sm:text-4xl">Latest prices from the market</h1>
-            <p className="mt-2 max-w-xl text-board-soft">
+            <p className="mt-2 max-w-xl text-muted">
               Reported by traders in Accra, Kumasi and Techiman. These are not official prices.
             </p>
           </div>
-          <ChoiceGroup
-            legend="Sale type"
-            hideLegend
-            onBoard
-            name="type"
-            choices={TRANSACTION_TYPES.map((t) => ({ value: t.id, label: t.label }))}
-            value={transactionType}
-            onChange={(type) => update({ type: type === 'retail' ? null : type })}
-          />
+          <div className="shrink-0">
+            <ChoiceGroup
+              legend="Sale type"
+              hideLegend
+              name="type"
+              choices={TRANSACTION_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+              value={transactionType}
+              onChange={(type) => update({ type: type === 'retail' ? null : type })}
+            />
+          </div>
         </Container>
       </div>
       <Container className="-mt-18">

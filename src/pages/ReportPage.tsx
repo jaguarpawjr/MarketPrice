@@ -40,12 +40,13 @@ export function ReportPage() {
             />
           )}
         </DataBoundary>
-        <aside className="border-l-4 border-sign pl-4">
+        <aside className="rounded-xl bg-sky p-5">
           <h2 className="display text-xl">What happens to your report</h2>
-          <ul className="mt-2 flex flex-col gap-2 text-muted">
+          <ul className="mt-2 flex flex-col gap-2">
             <li>It shows up straight away, marked as pending review.</li>
             <li>It counts as the latest price only if nobody has seen a newer one.</li>
-            <li>This is a prototype. Your report stays in this browser tab, nobody else can see it, and it is gone when you reload.</li>
+            <li>It is not named lowest or highest until it is verified.</li>
+            <li>It is saved, and everyone who uses this copy of MarketPrice can see it. Leave out names and phone numbers.</li>
           </ul>
         </aside>
       </div>

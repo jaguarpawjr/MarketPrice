@@ -3,6 +3,7 @@ import { basisKey, sameBasis } from '../domain/prices'
 import type { CommodityId, PriceBasis } from '../domain/types'
 import { parseBasis } from '../lib/links'
 import { ChoiceGroup } from './ChoiceGroup'
+import { CommodityPhoto } from './CommodityPhoto'
 
 const TYPE_LABEL = { retail: 'Retail', wholesale: 'Wholesale' } as const
 
@@ -15,7 +16,12 @@ export const CommodityPicker = ({ value, onChange }: CommodityPickerProps) => (
   <ChoiceGroup
     legend="Commodity"
     name="commodity"
-    choices={COMMODITIES.map((c) => ({ value: c.id, label: c.name }))}
+    choices={COMMODITIES.map((c) => ({ value: c.id, label: (
+        <>
+          <CommodityPhoto id={c.id} className="-my-1 size-6 sm:size-8" />
+          {c.name}
+        </>
+      ) }))}
     value={value}
     onChange={onChange}
   />

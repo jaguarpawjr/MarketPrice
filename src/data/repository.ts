@@ -1,10 +1,8 @@
-import type { NewPriceReport, PriceReport } from '../domain/types'
+import type { MarketLocation, NewPriceReport, PriceReport } from '../domain/types'
 
-/**
- * The single seam between UI and data. Replace the mock with an HTTP
- * implementation of this interface and no component needs to change.
- */
+/** The single seam between UI and data. */
 export interface PriceReportRepository {
   listReports(): Promise<PriceReport[]>
+  listLocations(): Promise<MarketLocation[]>
   submitReport(input: NewPriceReport): Promise<PriceReport>
 }

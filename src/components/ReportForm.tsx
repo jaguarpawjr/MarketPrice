@@ -6,6 +6,7 @@ import { findLikelyDuplicate, MAX_NOTES, validateReport, type ReportErrors, type
 import { formatAge, formatMoney, perUnit, toGhanaInput } from '../lib/format'
 import { useReports } from '../state/reportsContext'
 import { ChoiceGroup, FieldError } from './ChoiceGroup'
+import { CommodityPhoto } from './CommodityPhoto'
 
 /** Visual order, used to send focus to the first problem. */
 const FIELD_ORDER: ReportField[] = ['commodityId', 'marketId', 'unitId', 'transactionType', 'price', 'observedAt', 'notes']
@@ -18,7 +19,7 @@ interface Props {
 export function ReportForm({ initial, onSubmitted }: Props) {
   const { reports, submit } = useReports()
   const formRef = useRef<HTMLFormElement>(null)
-  const [idempotencyKey] = useState(() => crypto.randomUUID())
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const [errors, setErrors] = useState<ReportErrors>({})
   const [phase, setPhase] = useState<'editing' | 'duplicate' | 'sending' | 'failed'>('editing')
   const [values, setValues] = useState<ReportFormValues>({
@@ -26,6 +27,8 @@ export function ReportForm({ initial, onSubmitted }: Props) {
   })
 
   function set(field: ReportField, value: string) {
+    // An edited report is a new report. Only an unchanged one may be retried under the same key.
+    setIdempotencyKey(crypto.randomUUID())
     setValues((current) => {
       const next = { ...current, [field]: value }
       // A unit that the newly chosen commodity is not sold in must be picked again.
@@ -68,7 +71,7 @@ export function ReportForm({ initial, onSubmitted }: Props) {
       <ChoiceGroup
         legend="Commodity"
         name="commodityId"
-        choices={COMMODITIES.map((c) => ({ value: c.id, label: c.name }))}
+        choices={COMMODITIES.map((c) => ({ value: c.id, label: <><CommodityPhoto id={c.id} className="-my-1 size-6 sm:size-8" />{c.name}</> }))}
         value={isCommodityId(values.commodityId) ? values.commodityId : ''}
         onChange={(v) => set('commodityId', v)}
         error={errors.commodityId}
@@ -176,7 +179,7 @@ export function ReportForm({ initial, onSubmitted }: Props) {
             </p>
           )}
         </div>
-        <button type="submit" className="btn btn-sign w-full sm:w-fit sm:px-8" disabled={phase === 'sending'}>
+        <button type="submit" className="btn btn-board w-full sm:w-fit sm:px-8" disabled={phase === 'sending'}>
           {phase === 'sending' ? 'Submitting…' : phase === 'duplicate' ? 'Submit anyway' : 'Submit report'}
         </button>
       </div>

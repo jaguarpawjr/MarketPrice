@@ -114,9 +114,10 @@ function toTradingHours(t: number, spread: number): number {
   return t - ((hour < 6 ? hour + 7 : hour - 17) + spread * 5) * HOUR
 }
 
-function pickStatus(roll: number, submittedAt: number, now: number): ReportStatus {
-  if (now - submittedAt < 12 * HOUR) return 'pending'
-  return roll < 0.72 ? 'verified' : 'unverified'
+/** Only a market's newest report can still be waiting for review, and only if it is fresh. */
+function pickStatus(roll: number, isNewest: boolean, ageHours: number): ReportStatus {
+  if (isNewest && ageHours <= 5) return 'pending'
+  return roll < 0.85 ? 'verified' : 'unverified'
 }
 
 export function createMockReports(now: number): PriceReport[] {
@@ -146,7 +147,7 @@ export function createMockReports(now: number): PriceReport[] {
           price: { amountMinor: Math.round(cedis * 100), currency: 'GHS' },
           observedAt: new Date(observed).toISOString(),
           submittedAt: new Date(submitted).toISOString(),
-          status: pickStatus(random(), submitted, now),
+          status: pickStatus(random(), i === 0, ageHours),
           contributor: CONTRIBUTORS[Math.floor(random() * CONTRIBUTORS.length)]!,
           ...(note && { notes: note }),
         })

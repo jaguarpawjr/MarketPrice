@@ -2,10 +2,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChoiceGroup } from '../components/ChoiceGroup'
 import { DataBoundary } from '../components/DataBoundary'
 import { EmptyState } from '../components/EmptyState'
-import { CommodityIcon } from '../components/icons'
+import { CommodityPhoto } from '../components/CommodityPhoto'
 import { MarketBreakdown } from '../components/MarketBreakdown'
 import { Container } from '../components/Page'
 import { BasisPicker, CommodityPicker } from '../components/pickers'
+import { Price } from '../components/Price'
 import { ReportHistory } from '../components/ReportHistory'
 import { FreshnessTag, StatusTag } from '../components/tags'
 import { TrendChart } from '../components/TrendChart'
@@ -13,8 +14,8 @@ import { commodityById, isCommodityId, isMarketId, marketById } from '../domain/
 import { DAY, getFreshness } from '../domain/freshness'
 import { availableBases, basisKey, latestByMarket, selectReports } from '../domain/prices'
 import type { CommodityId, PriceReport } from '../domain/types'
-import { formatBasis, formatDateTime, formatMoney } from '../lib/format'
-import { compareLink, parseBasis, reportLink } from '../lib/links'
+import { formatBasis, formatDateTime } from '../lib/format'
+import { compareLink, mapLink, parseBasis, reportLink } from '../lib/links'
 import { useQueryParams } from '../lib/useQueryParams'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useReports } from '../state/reportsContext'
@@ -39,7 +40,7 @@ function CommodityView({ commodityId }: { commodityId: CommodityId }) {
     <Container>
       <div className="flex flex-col gap-5 pt-8 pb-6 md:flex-row md:items-end md:justify-between">
         <h1 className="display flex items-center gap-3 text-4xl sm:text-5xl">
-          <CommodityIcon id={commodityId} className="size-10 sm:size-12" />
+          <CommodityPhoto key={commodityId} id={commodityId} className="drop size-16 sm:size-24" />
           {name}
         </h1>
         <CommodityPicker value={commodityId} onChange={(id) => navigate(`/commodities/${id}`)} />
@@ -114,7 +115,7 @@ function CommodityDetails({ commodityId }: { commodityId: CommodityId }) {
             )}
           </section>
 
-          <section aria-labelledby="markets-heading" className="mt-10">
+          <section aria-labelledby="markets-heading" className="reveal mt-10">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
               <h2 id="markets-heading" className="display text-2xl">
                 By market
@@ -132,7 +133,7 @@ function CommodityDetails({ commodityId }: { commodityId: CommodityId }) {
           </section>
 
           {marketInPeriod.length > 0 && (
-            <section aria-labelledby="history-heading" className="mt-10">
+            <section aria-labelledby="history-heading" className="reveal mt-10">
               <h2 id="history-heading" className="display mb-3 text-2xl">
                 Reports from {marketName}, last {period} days
               </h2>
@@ -161,9 +162,7 @@ function LatestPrice({ report, now, marketName }: LatestPriceProps) {
     <div className="mb-6">
       <h2 className="font-semibold">Latest reported price, {marketName}</h2>
       <p className="my-1 flex flex-wrap items-baseline gap-x-3">
-        <span className="display text-5xl" data-testid="latest-price">
-          {formatMoney(report.price)}
-        </span>
+        <Price minor={report.price.amountMinor} className="text-5xl" testId="latest-price" />
         <span className="text-lg text-muted">{formatBasis(report)}</span>
       </p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -172,6 +171,9 @@ function LatestPrice({ report, now, marketName }: LatestPriceProps) {
         <span className="text-sm text-muted">
           Observed {formatDateTime(report.observedAt)}, submitted {formatDateTime(report.submittedAt)}
         </span>
+        <Link to={mapLink(report.marketId)} className="link py-1 text-sm">
+          See {marketName} on the map
+        </Link>
       </div>
     </div>
   )

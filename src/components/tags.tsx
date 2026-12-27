@@ -45,7 +45,7 @@ const FreshnessDot = ({ color, fill }: { color: string; fill: string }) => (
 )
 
 const STATUS_STYLE: Record<ReportStatus, string> = {
-  verified: 'border-board/40 text-board',
+  verified: 'border-board/35 bg-wash text-board',
   pending: 'border-control border-dashed text-ink',
   unverified: 'border-line text-muted',
 }

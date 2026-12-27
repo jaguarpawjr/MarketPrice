@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { commodityById, marketById, shortMarketName } from '../domain/catalog'
 import { rankOf, type MarketPrice, type PriceExtremes } from '../domain/prices'
 import type { CommodityId, PriceBasis } from '../domain/types'
-import { formatDateTime, formatMoney, perUnit } from '../lib/format'
+import { formatDateTime, perUnit } from '../lib/format'
 import { commodityLink, reportLink } from '../lib/links'
 import { useReports } from '../state/reportsContext'
+import { Price } from './Price'
 import { FreshnessTag, RankTag, StatusTag } from './tags'
 
 interface Props {
@@ -24,7 +25,7 @@ export function ComparisonList({ commodityId, basis, prices, extremes }: Props) 
 
   return (
     <ol className="panel" aria-label="Prices by market, lowest first">
-      {sorted.map(({ marketId, latest, freshness }) => (
+      {sorted.map(({ marketId, latest, freshness }, i) => (
         <li
           key={marketId}
           data-market={marketId}
@@ -42,17 +43,16 @@ export function ComparisonList({ commodityId, basis, prices, extremes }: Props) 
           {latest && freshness ? (
             <>
               <div className="text-right md:order-3">
-                <span className={`display figures block text-2xl leading-7 whitespace-nowrap ${freshness === 'stale' ? 'text-stale' : ''}`}>
-                  {formatMoney(latest.price)}
-                </span>
+                <Price minor={latest.price.amountMinor} className={`block text-2xl leading-7 ${freshness === 'stale' ? 'text-stale' : ''}`} />
                 <span className="text-sm text-muted">{perUnit(basis)}</span>
               </div>
               {/* Nothing else may share this track, or it would squeeze the bar out of proportion. */}
               <div className="col-span-2 md:order-2 md:col-span-1">
                 <div
                   data-bar
-                  className="h-5 rounded-r"
+                  className="grow-in h-6 rounded-r-md transition-[width] duration-500"
                   style={{
+                    '--i': i,
                     width: `${(latest.price.amountMinor / max) * 100}%`,
                     backgroundColor: commodityById[commodityId].color,
                     opacity: freshness === 'stale' ? 0.3 : 1,

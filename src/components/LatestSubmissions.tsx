@@ -3,7 +3,7 @@ import { commodityById, marketById } from '../domain/catalog'
 import { formatAge, formatBasis, formatMoney } from '../lib/format'
 import { commodityLink } from '../lib/links'
 import { useReports } from '../state/reportsContext'
-import { CommodityIcon } from './icons'
+import { CommodityPhoto } from './CommodityPhoto'
 import { StatusTag } from './tags'
 
 const SHOWN = 6
@@ -12,7 +12,7 @@ export function LatestSubmissions() {
   const { reports, now } = useReports()
   const newest = [...reports].sort((a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt)).slice(0, SHOWN)
   return (
-    <section aria-labelledby="latest-heading">
+    <section aria-labelledby="latest-heading" className="reveal">
       <h2 id="latest-heading" className="display mb-3 text-2xl">
         Just submitted
       </h2>
@@ -21,9 +21,9 @@ export function LatestSubmissions() {
           <li key={r.id} className="border-line not-last:border-b">
             <Link
               to={commodityLink(r.commodityId, r, r.marketId)}
-              className="flex items-start gap-3 px-4 py-3 hover:bg-wash/60 sm:px-5"
+              className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-wash sm:px-5"
             >
-              <CommodityIcon id={r.commodityId} className="mt-0.5 size-6" />
+              <CommodityPhoto id={r.commodityId} className="size-11" />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">
                   {commodityById[r.commodityId].name}, {marketById[r.marketId].name}

@@ -1,9 +1,10 @@
 import { createContext, useContext } from 'react'
-import type { NewPriceReport, PriceReport } from '../domain/types'
+import type { MarketLocation, NewPriceReport, PriceReport } from '../domain/types'
 
 export interface ReportsState {
   status: 'loading' | 'error' | 'ready'
   reports: PriceReport[]
+  locations: MarketLocation[]
   /** Shared clock, so every freshness label on screen agrees. */
   now: number
   retry: () => void

@@ -4,18 +4,17 @@
 @theme {
   --font-sans: 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
 
-  /* Painted-signboard blue and signwriter's yellow, on blue-tinted neutrals. */
-  --color-board: #123f8c;
-  --color-board-deep: #0c2e69;
-  --color-board-soft: #c9d7f1;
+  /* Clear blue on white and pale sky, with signwriter's yellow in small amounts. */
+  --color-board: #1a56c4;
+  --color-board-deep: #123f8c;
+  --color-sky: #dfebfd;
   --color-sign: #ffc933;
-  --color-sign-deep: #f2b705;
   --color-ink: #14213a;
   --color-muted: #53607a;
-  --color-line: #d3dae6;
-  --color-control: #8390a8;
-  --color-ground: #f2f5fa;
-  --color-wash: #e5ecf8;
+  --color-line: #d8e2f0;
+  --color-control: #7f8fab;
+  --color-ground: #f6f9fe;
+  --color-wash: #eaf2fe;
   --color-recent: #1c7a45;
   --color-aging: #b26a00;
   --color-stale: #6b7588;
@@ -40,9 +39,6 @@
     outline: 3px solid var(--color-board);
     outline-offset: 2px;
   }
-  .on-board :focus-visible {
-    outline-color: var(--color-sign);
-  }
   main:focus,
   h2:focus {
     outline: none;
@@ -60,16 +56,13 @@
     font-variant-numeric: tabular-nums;
   }
   .panel {
-    @apply rounded-lg border border-line bg-white;
+    @apply rounded-xl border border-line bg-white shadow-[0_1px_3px_rgb(26_86_196/0.06)];
   }
   .link {
-    @apply font-semibold text-board underline decoration-board/35 underline-offset-4 hover:decoration-board;
+    @apply font-semibold text-board underline decoration-board/35 underline-offset-4 transition-colors hover:decoration-board;
   }
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors disabled:cursor-wait disabled:opacity-70;
-  }
-  .btn-sign {
-    @apply bg-sign text-ink hover:bg-sign-deep;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold transition duration-150 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70;
   }
   .btn-board {
     @apply bg-board text-white hover:bg-board-deep;
@@ -82,8 +75,165 @@
   }
 }
 
+/* Map pins. Leaflet places the zero-size anchor; the label sits above it with its tip on the spot. */
+.pin-anchor .pin {
+  position: absolute;
+  bottom: 9px;
+  left: 0;
+  display: grid;
+  min-height: 44px;
+  align-content: center;
+  padding: 4px 12px;
+  border: 2px solid var(--color-board);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-ink);
+  font: 600 13px/1.25 var(--font-sans);
+  font-stretch: 88%;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgb(18 63 140 / 0.25);
+  translate: -50% 0;
+  transform-origin: bottom center;
+  animation: land 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  transition: background-color 0.2s;
+}
+.pin-anchor .pin::after {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  border: solid transparent;
+  border-width: 9px 8px 0;
+  border-top-color: var(--color-board);
+  content: '';
+  translate: -50% 0;
+}
+.pin-anchor .pin strong {
+  color: var(--color-board);
+  font-size: 15px;
+}
+.pin-anchor .pin:hover {
+  background: var(--color-wash);
+}
+.pin-anchor .pin-selected,
+.pin-anchor .pin-selected strong {
+  background: var(--color-board);
+  color: #fff;
+}
+.pin-anchor:focus-visible {
+  outline: none;
+}
+.pin-anchor:focus-visible .pin {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* Paler map colors, so the pins and prices stand out. */
+.leaflet-tile-pane {
+  filter: saturate(0.75) brightness(1.04);
+}
+.panel .leaflet-container {
+  background: var(--color-sky);
+  font-family: var(--font-sans);
+}
+
+/*
+ * Motion. Every animation is short, runs once and ends in the element's normal state, so
+ * turning motion off (below) leaves a complete page.
+ */
+@layer utilities {
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  .drop {
+    animation: drop 0.65s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  .grow-in {
+    transform-origin: left;
+    animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  .draw {
+    animation: draw 1s ease-out;
+  }
+  .pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i, 0) * 1ms);
+  }
+  .burst {
+    opacity: 0;
+    animation: burst 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) 0.15s;
+  }
+  /* Sections lift in as they are scrolled to, where the browser supports it. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 140px;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-48px) rotate(-40deg);
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.6);
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes burst {
+  from {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateX(0) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateX(6.5rem) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }

@@ -3,7 +3,7 @@ import type { Commodity, CommodityId, Market, MarketId, TransactionType, Unit, U
 export const COMMODITIES: Commodity[] = [
   { id: 'tomatoes', name: 'Tomatoes', color: '#c8321f', units: ['olonka', 'crate', 'kg'], boardUnit: { retail: 'olonka', wholesale: 'crate' } },
   { id: 'onions', name: 'Onions', color: '#7a3b8f', units: ['olonka', 'sack', 'kg'], boardUnit: { retail: 'olonka', wholesale: 'sack' } },
-  { id: 'pepper', name: 'Pepper', color: '#3f7d20', units: ['olonka', 'sack', 'kg'], boardUnit: { retail: 'olonka', wholesale: 'sack' } },
+  { id: 'pepper', name: 'Pepper', color: '#c2610c', units: ['olonka', 'sack', 'kg'], boardUnit: { retail: 'olonka', wholesale: 'sack' } },
 ]
 
 export const MARKETS: Market[] = [
